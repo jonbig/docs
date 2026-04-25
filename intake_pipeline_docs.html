@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intake Pipeline · Architecture Reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:          #0a0a0b;
+    --bg-1:        #111114;
+    --bg-2:        #16161a;
+    --bg-3:        #1c1c22;
+    --border:      #26262d;
+    --border-soft: #1e1e24;
+    --text:        #e8e8ea;
+    --text-2:      #a1a1aa;
+    --text-3:      #6b6b75;
+
+    --accent:      #5eead4;
+    --layer-1:     #5eead4;
+    --layer-2:     #a78bfa;
+    --layer-3:     #f0b674;
+    --layer-4:     #f472b6;
+    --layer-src:   #fb7185;
+
+    --radius:      6px;
+    --radius-lg:   10px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geist', -apple-system, sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  code, .mono { font-family: 'Geist Mono', monospace; }
+
+  .shell {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 2.5rem;
+  }
+
+  /* ─── Top nav ─── */
+  nav.top {
+    border-bottom: 1px solid var(--border);
+    background: rgba(10, 10, 11, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .nav-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 2.5rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-brand {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .nav-brand::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .nav-links { display: flex; gap: 0.4rem; }
+  .nav-link {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-2);
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .nav-link:hover { color: var(--text); background: var(--bg-2); }
+
+  /* ─── Hero ─── */
+  .hero {
+    padding: 6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-eyebrow {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 18px;
+    height: 1px;
+    background: var(--accent);
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 5vw, 3.6rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin: 0 0 1.4rem;
+    max-width: 24ch;
+  }
+  .hero h1 span {
+    color: var(--text-3);
+    font-weight: 400;
+  }
+  .hero-lede {
+    font-size: 1.05rem;
+    color: var(--text-2);
+    line-height: 1.6;
+    max-width: 60ch;
+    margin: 0;
+  }
+  .hero-lede strong { color: var(--text); font-weight: 500; }
+  .hero-note {
+    margin: 1.8rem 0 0;
+    padding: 0.9rem 1.1rem;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: 6px;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-2);
+    max-width: 60ch;
+  }
+  .hero-note-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-right: 0.5rem;
+    font-weight: 500;
+  }
+
+  /* ─── Section frame ─── */
+  section { padding: 6rem 0; border-bottom: 1px solid var(--border); }
+  section:last-of-type { border-bottom: none; }
+
+  .section-head {
+    margin-bottom: 3.5rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+  .section-head-left { display: flex; align-items: baseline; gap: 1.4rem; }
+  .section-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-3);
+    letter-spacing: 0.08em;
+  }
+  .section-title {
+    font-size: 2rem;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .section-title-sub {
+    color: var(--text-3);
+    font-weight: 400;
+  }
+  .section-meta {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+  }
+
+  /* ─── Layer grid ─── */
+  .layer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+  .layer {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.8rem;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .layer:hover {
+    border-color: var(--layer-color);
+    background: var(--bg-2);
+  }
+  .layer[data-layer="1"] { --layer-color: var(--layer-1); }
+  .layer[data-layer="2"] { --layer-color: var(--layer-2); }
+  .layer[data-layer="3"] { --layer-color: var(--layer-3); }
+  .layer[data-layer="4"] { --layer-color: var(--layer-4); }
+
+  .layer-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--layer-color);
+    margin-bottom: 1rem;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--layer-color);
+    border-radius: 100px;
+    background: color-mix(in srgb, var(--layer-color) 8%, transparent);
+  }
+  .layer h3 {
+    font-size: 1.25rem;
+    font-weight: 500;
+    margin: 0 0 0.4rem;
+    letter-spacing: -0.015em;
+  }
+  .layer-sub {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-3);
+    margin-bottom: 1.2rem;
+  }
+  .layer p {
+    margin: 0 0 1.2rem;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  .layer-where {
+    border-top: 1px solid var(--border-soft);
+    padding-top: 1rem;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-3);
+  }
+  .layer-where code {
+    color: var(--text);
+    background: var(--bg-3);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+  }
+
+  /* ─── Filesystem map ─── */
+  .filemap {
+    margin-top: 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--bg-1);
+  }
+  .filemap-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+  }
+  .filemap-bar .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .filemap-bar .dot.r { background: #ef4444; }
+  .filemap-bar .dot.y { background: #eab308; }
+  .filemap-bar .dot.g { background: #22c55e; }
+  .filemap-bar .label { margin-left: auto; }
+
+  .tree {
+    padding: 1.6rem 1.8rem;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.83rem;
+    line-height: 1.9;
+  }
+  .tree-row {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr auto;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 2px 0;
+    border-radius: 4px;
+  }
+  .tree-row.indent-1 { padding-left: 1.5rem; }
+  .tree-row .icon { color: var(--text-3); user-select: none; font-size: 0.78rem; }
+  .tree-row .name { color: var(--text); }
+  .tree-row .name.dir { color: var(--accent); font-weight: 500; }
+  .tree-row .name.hl { color: var(--layer-4); font-weight: 500; }
+  .tree-row .desc { color: var(--text-3); font-size: 0.78rem; text-align: right; }
+  .tree-row.spacer { height: 0.6rem; }
+
+  /* ─── Pipeline flow ─── */
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem 1.5rem;
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 3.5rem;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* ─── Orchestration tiers ─── */
+  .orchestration {
+    margin-bottom: 3.5rem;
+  }
+  .orchestration-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+    flex-wrap: wrap;
+  }
+  .orchestration-title {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .orchestration-lede {
+    font-size: 0.92rem;
+    color: var(--text-2);
+    line-height: 1.55;
+    max-width: 70ch;
+    margin: 0 0 1.4rem;
+  }
+  .tiers {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: stretch;
+    gap: 0;
+  }
+  .tier {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .tier:hover { border-color: var(--accent); background: var(--bg-2); }
+  .tier.future { opacity: 0.65; border-style: dashed; }
+  .tier.future:hover { border-color: var(--text-3); background: var(--bg-1); }
+
+  .tier-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.7rem;
+    font-weight: 500;
+  }
+  .tier.future .tier-num { color: var(--text-3); }
+  .tier-name {
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.3rem;
+    color: var(--text);
+  }
+  .tier-pattern {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+    margin-bottom: 0.8rem;
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    align-self: flex-start;
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .tier.future .tier-pattern {
+    color: var(--text-3);
+    background: var(--bg-2);
+    border-color: var(--border);
+  }
+  .tier-desc {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-2);
+    margin: 0;
+  }
+  .tier-future-tag {
+    margin-top: 0.8rem;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 100px;
+    align-self: flex-start;
+  }
+  .tier-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-3);
+    padding: 0 0.4rem;
+    font-family: 'Geist Mono', monospace;
+    font-size: 1rem;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--text-2);
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ─── Module blocks ─── */
+  .module {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .module-head {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 1.4rem;
+    align-items: center;
+    padding: 1.6rem 1.8rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-2);
+  }
+  .module-num {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .module-meta { min-width: 0; }
+  .module-title {
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.2rem;
+  }
+  .module-file {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-3);
+    word-break: break-all;
+  }
+  .module-summary {
+    font-size: 0.88rem;
+    color: var(--text-2);
+    text-align: right;
+    max-width: 38ch;
+    line-height: 1.45;
+  }
+
+  /* ─── Steps ─── */
+  .steps {
+    padding: 1.6rem 1.8rem;
+    position: relative;
+  }
+  .steps::before {
+    content: '';
+    position: absolute;
+    left: calc(1.8rem + 5px);
+    top: 2rem;
+    bottom: 2rem;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .step {
+    margin-bottom: 0.6rem;
+    position: relative;
+    padding-left: 2rem;
+  }
+  .step:last-child { margin-bottom: 0; }
+  .step::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 18px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    z-index: 2;
+    transition: all 0.2s;
+  }
+  .step:has(.step-button[aria-expanded="true"])::before {
+    background: var(--step-color, var(--accent));
+    border-color: var(--step-color, var(--accent));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--step-color, var(--accent)) 20%, transparent);
+  }
+
+  .step[data-layer="source"] { --step-color: var(--layer-src); }
+  .step[data-layer="L1"]     { --step-color: var(--layer-1); }
+  .step[data-layer="L2"]     { --step-color: var(--layer-2); }
+  .step[data-layer="L3"]     { --step-color: var(--layer-3); }
+  .step[data-layer="L4"]     { --step-color: var(--layer-4); }
+
+  .step-button {
+    width: 100%;
+    text-align: left;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    color: var(--text);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.9rem;
+    align-items: center;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: inherit;
+  }
+  .step-button:hover {
+    background: var(--bg-3);
+    border-color: var(--step-color, var(--accent));
+  }
+  .step-button[aria-expanded="true"] {
+    border-color: var(--step-color, var(--accent));
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .step-tag {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    color: var(--step-color, var(--text-2));
+    border: 1px solid var(--step-color, var(--border));
+    background: color-mix(in srgb, var(--step-color, var(--text-2)) 10%, transparent);
+    padding: 3px 8px;
+    border-radius: 100px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .step-name {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.86rem;
+    color: var(--text);
+    font-weight: 500;
+    min-width: 0;
+  }
+  .step-name span {
+    color: var(--text-3);
+    font-weight: 400;
+    margin-left: 0.6rem;
+  }
+  .chev {
+    width: 16px;
+    height: 16px;
+    color: var(--text-3);
+    transition: transform 0.25s, color 0.2s;
+    flex-shrink: 0;
+  }
+  .step-button[aria-expanded="true"] .chev {
+    transform: rotate(180deg);
+    color: var(--step-color, var(--accent));
+  }
+
+  .step-detail {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    background: var(--bg-2);
+    border: 1px solid var(--step-color, var(--accent));
+    border-top: none;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+  }
+  .step-button[aria-expanded="true"] + .step-detail {
+    max-height: 1600px;
+  }
+  .step-detail-inner {
+    padding: 1.6rem 1.8rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+  .detail-col h4 {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin: 0 0 0.8rem;
+    font-weight: 500;
+  }
+  .detail-col p {
+    margin: 0 0 0.7rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  .detail-col p:last-child { margin-bottom: 0; }
+  .detail-col p strong { color: var(--text); font-weight: 500; }
+  .detail-col ul {
+    margin: 0.6rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--text-2);
+  }
+  .detail-col li { margin-bottom: 0.3rem; }
+  .detail-col li::marker { color: var(--text-3); }
+  code.inline {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.82rem;
+    background: var(--bg-3);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  /* ─── Heuristic ─── */
+  .heuristic {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1rem;
+  }
+  .heuristic-step {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .heuristic-step:hover {
+    border-color: var(--accent);
+    background: var(--bg-2);
+  }
+  .heuristic-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-3);
+    margin-bottom: 1rem;
+    letter-spacing: 0.06em;
+  }
+  .heuristic-q {
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: var(--text);
+    margin-bottom: 1.2rem;
+    flex-grow: 1;
+    font-weight: 400;
+  }
+  .heuristic-q strong { font-weight: 600; color: var(--text); }
+  .heuristic-arrow {
+    width: 16px;
+    height: 1px;
+    background: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  .heuristic-a {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+    line-height: 1.4;
+  }
+
+  .quote {
+    margin-top: 2.5rem;
+    padding: 2rem 2.4rem;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: var(--radius-lg);
+    font-size: 1.1rem;
+    line-height: 1.55;
+    color: var(--text);
+    font-weight: 300;
+    max-width: 70ch;
+  }
+  .quote strong { font-weight: 500; color: var(--accent); }
+  .quote .attribution {
+    display: block;
+    margin-top: 0.8rem;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-3);
+    font-weight: 400;
+  }
+
+  /* ─── Footer ─── */
+  footer {
+    padding: 2.5rem 0;
+    border-top: 1px solid var(--border);
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+  }
+  .footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-inner span { color: var(--accent); }
+
+  @media (max-width: 900px) {
+    .shell, .nav-inner, .footer-inner { padding: 0 1.4rem; }
+    .layer-grid, .heuristic { grid-template-columns: 1fr; }
+    .module-head { grid-template-columns: 40px 1fr; gap: 1rem; }
+    .module-summary { grid-column: 1 / -1; text-align: left; max-width: none; padding-top: 0.6rem; border-top: 1px solid var(--border-soft); }
+    .step-detail-inner { grid-template-columns: 1fr; gap: 1.4rem; }
+    .hero { padding: 4rem 0; }
+    section { padding: 4rem 0; }
+    .tree-row { grid-template-columns: 1.5rem 1fr; }
+    .tree-row .desc { grid-column: 1 / -1; padding-left: 2rem; text-align: left; }
+    .tiers { grid-template-columns: 1fr; gap: 0.6rem; }
+    .tier-arrow { transform: rotate(90deg); padding: 0.2rem 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="nav-inner">
+    <div class="nav-brand">intake-pipeline / docs</div>
+    <div class="nav-links">
+      <a class="nav-link" href="#architecture">Architecture</a>
+      <a class="nav-link" href="#flow">Flow</a>
+      <a class="nav-link" href="#heuristic">Where new code goes</a>
+    </div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <div class="hero">
+    <div class="hero-eyebrow">Internal documentation · v1.0</div>
+    <h1>The intake process. <span>Four layers, two sub-pipelines, one entry point.</span></h1>
+    <p class="hero-lede">The purpose of the intake process is to take raw contribution and candidate data and prepare it for LLM normalization and the rest of the data pipeline.</p>
+    <p class="hero-note"><span class="hero-note-label">Note</span> The process below is based on sources that have contributions and candidate data in separate tables. If the data is all in one table, the candidates process below can be skipped entirely.</p>
+  </div>
+
+  <!-- ───────────────────────── 01. ARCHITECTURE ───────────────────────── -->
+  <section id="architecture">
+    <div class="section-head">
+      <div class="section-head-left">
+        <div class="section-num">01</div>
+        <div class="section-title">Code organization <span class="section-title-sub">· The four-layer model</span></div>
+      </div>
+      <div class="section-meta">Code organization</div>
+    </div>
+
+    <div class="layer-grid">
+
+      <article class="layer" data-layer="1">
+        <div class="layer-tag">Layer 1 · Operations</div>
+        <h3>Verbs. Pure transformations.</h3>
+        <div class="layer-sub">No source awareness · no state names · one job</div>
+        <p>Atomic operations on data — load a CSV, dedupe a DataFrame, compare a Snowpark DF to a table, normalize a candidate via LLM. Anything in this layer should be reusable from any pipeline without modification.</p>
+        <div class="layer-where">Lives in <code>src/pipeline_classes/</code> and <code>src/utils/</code></div>
+      </article>
+
+      <article class="layer" data-layer="2">
+        <div class="layer-tag">Layer 2 · Recipes</div>
+        <h3>Patterns. Chains of Layer 1.</h3>
+        <div class="layer-sub">Universal shapes · source-specific args as parameters</div>
+        <p>When the same chain of Layer 1 calls keeps showing up — clean → anti-join → append, or preprocess → join → trim — it gets lifted into a recipe. Recipes take config as parameters; they don't know which state called them.</p>
+        <div class="layer-where">Lives in <code>src/utils/intake_helpers.py</code></div>
+      </article>
+
+      <article class="layer" data-layer="3">
+        <div class="layer-tag">Layer 3 · Configuration</div>
+        <h3>Nouns. Constants per source.</h3>
+        <div class="layer-sub">Field maps · dedupe columns · table names · paths</div>
+        <p>No logic — just data. Field mappings, columns to drop, invalid values to filter, table names. State-specific constants live at the top of the state's intake module; constants shared across states live as class attributes on <code class="inline">SnowflakeSessionManager</code>.</p>
+        <div class="layer-where">Top of state modules + <code>SnowflakeSessionManager</code> class attributes</div>
+      </article>
+
+      <article class="layer" data-layer="4">
+        <div class="layer-tag">Layer 4 · Orchestration</div>
+        <h3>Wiring. Per-source assembly.</h3>
+        <div class="layer-sub">Combines L1 + L2 + L3 in a specific order</div>
+        <p>A <code class="inline">run_*</code> function for each pipeline, plus one top-level orchestrator per state. Pure wiring — the orchestrator knows which steps run in what order, but the actual transformations all delegate down to lower layers.</p>
+        <div class="layer-where">State modules + <code>&lt;state&gt;_orchestrate_intake.py</code></div>
+      </article>
+
+    </div>
+
+    <div class="filemap" aria-label="Filesystem layout">
+      <div class="filemap-bar">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+        <span class="label">filesystem · src/</span>
+      </div>
+      <div class="tree">
+        <div class="tree-row">
+          <span class="icon">▾</span>
+          <span class="name dir">states/georgia/</span>
+          <span class="desc">per-state intake modules</span>
+        </div>
+        <div class="tree-row indent-1">
+          <span class="icon">├─</span>
+          <span class="name hl">ga_candidates_intake.py</span>
+          <span class="desc">candidates pipeline · L3 + L4</span>
+        </div>
+        <div class="tree-row indent-1">
+          <span class="icon">├─</span>
+          <span class="name hl">ga_contributions_intake.py</span>
+          <span class="desc">contributions pipeline · L3 + L4</span>
+        </div>
+        <div class="tree-row indent-1">
+          <span class="icon">└─</span>
+          <span class="name hl">ga_orchestrate_intake.py</span>
+          <span class="desc">top-level entry point · L4 only</span>
+        </div>
+
+        <div class="tree-row spacer"></div>
+
+        <div class="tree-row">
+          <span class="icon">▾</span>
+          <span class="name dir">utils/</span>
+          <span class="desc">shared verbs and recipes</span>
+        </div>
+        <div class="tree-row indent-1">
+          <span class="icon">├─</span>
+          <span class="name">intake_helpers.py</span>
+          <span class="desc">L2 recipes</span>
+        </div>
+        <div class="tree-row indent-1">
+          <span class="icon">└─</span>
+          <span class="name">intake_core.py</span>
+          <span class="desc">L1 ops · IntakeCore class · CSV, schema checks, dates</span>
+        </div>
+
+        <div class="tree-row spacer"></div>
+
+        <div class="tree-row">
+          <span class="icon">▾</span>
+          <span class="name dir">pipeline_classes/</span>
+          <span class="desc">shared session + table config</span>
+        </div>
+        <div class="tree-row indent-1">
+          <span class="icon">└─</span>
+          <span class="name">snowflake_session_manager_class.py</span>
+          <span class="desc">L1 ops + L3 shared table names</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 02. PIPELINE FLOW ───────────────────────── -->
+  <section id="flow">
+    <div class="section-head">
+      <div class="section-head-left">
+        <div class="section-num">02</div>
+        <div class="section-title">The intake process explained</div>
+      </div>
+      <div class="section-meta">Process flow · click to expand</div>
+    </div>
+
+    <div class="legend-bar">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--layer-src)"></span> Source · GA-only operation</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--layer-1)"></span> L1 · shared verb</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--layer-2)"></span> L2 · shared recipe</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--layer-3)"></span> L3 · constants/config</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--layer-4)"></span> L4 · orchestration</div>
+    </div>
+
+    <div class="orchestration">
+      <div class="orchestration-head">
+        <div class="orchestration-title">Orchestration · three tiers</div>
+      </div>
+      <p class="orchestration-lede">Orchestration nests at three tiers. Each tier's job is to run the things one level below it — small to large, inside out.</p>
+
+      <div class="tiers">
+
+        <div class="tier">
+          <div class="tier-num">Tier 01 · in-module</div>
+          <div class="tier-name">Module orchestrator</div>
+          <div class="tier-pattern">run_*</div>
+          <p class="tier-desc">Lives at the bottom of every intake module. Its job is to run all the functions in that module in order. Names always start with <code class="inline">run_</code>.</p>
+        </div>
+
+        <div class="tier-arrow">→</div>
+
+        <div class="tier">
+          <div class="tier-num">Tier 02 · per-source</div>
+          <div class="tier-name">Intake orchestrator</div>
+          <div class="tier-pattern">&lt;state&gt;_orchestrate_intake</div>
+          <p class="tier-desc">Lives in its own file per source. Its job is to orchestrate whole modules — calling the candidates module orchestrator, then the contributions one.</p>
+        </div>
+
+        <div class="tier-arrow">→</div>
+
+        <div class="tier future">
+          <div class="tier-num">Tier 03 · cross-source</div>
+          <div class="tier-name">Prefect</div>
+          <div class="tier-pattern">prefect flows</div>
+          <p class="tier-desc">Will orchestrate multiple intake orchestrators across sources — scheduling, retries, observability, dependencies.</p>
+          <div class="tier-future-tag">Not yet · planned</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── MODULE A: CANDIDATES ── -->
+    <div class="module">
+      <div class="module-head">
+        <div class="module-num">A</div>
+        <div class="module-meta">
+          <div class="module-title">Candidates intake</div>
+          <div class="module-file">ga_candidates_intake.py</div>
+        </div>
+        <div class="module-summary">The purpose of this process is to load the candidate download, find net-new records against the raw table, and push them through the LLM normalizer.</div>
+      </div>
+      <div class="steps">
+
+        <div class="step" data-layer="source">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Source</span>
+            <span class="step-name">clean_raw_ga_candidate_data<span>metadata skip · dedupe · uppercase</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>We hold raw candidate data in the <code class="inline">raw_candidate</code> Snowflake table. But loading data into Snowflake can be tricky since there are so many different data types and formats.</p>
+                <p>This process is just minimally cleaning the data so that it makes it to the raw table in Snowflake with no issues — the goal is to keep it very close to its raw form.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Detects GA's first-row export metadata by peeking at line 1 (no rewrite of source). Loads the CSV with the correct skip, normalizes column names to uppercase underscore-style, dedupes via row-number window, trims and uppercases all string columns.</p>
+                <ul>
+                  <li>Read first line; set <code class="inline">skiprows</code> based on whether row 1 is the real header</li>
+                  <li>Build a Snowpark DF; apply <code class="inline">row_number()</code> partitioned by all columns to dedupe</li>
+                  <li>Trim and upper every <code class="inline">StringType</code> column</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="L2">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 2</span>
+            <span class="step-name">find_and_append_new_raw_records<span>anti-join + append</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>This compares the raw candidates table with the most recent candidates data from the source in order to determine if any new candidate records were added by the source.</p>
+                <p>If so, we append those new records to the raw table and also hang on to them in a pandas DataFrame.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Anti-joins the cleaned DataFrame against the raw candidates table on <code class="inline">FILING_ENTITY_ID</code>, returns net-new rows as a CSV path, and appends them to the table. Returns early if zero new records.</p>
+                <ul>
+                  <li>Compare on <code class="inline">CANDIDATE_COMPARISON_COLUMNS</code> only</li>
+                  <li>Merge using <code class="inline">CANDIDATE_MERGE_KEYS</code></li>
+                  <li>Writes net-new CSV to the configured output dir</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="source">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Source</span>
+            <span class="step-name">preproc_new_ga_candidate_records<span>combine · rename · keep · dedupe · filter</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>We want the candidate data to all be normalized to the same standard, so we use the LLM to do that. Just like the contributions preproc process, the preproc here is just some minimal steps to get the candidate data ready to go to the LLM.</p>
+                <p>Note that — along with the next step — this will only be performed on <strong>new candidate records</strong>. If there are none, both this and the next step are skipped entirely.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Preps net-new candidates for the LLM normalization step.</p>
+                <ul>
+                  <li>Combine <code class="inline">CANDIDATE_FIRST_NAME</code> + <code class="inline">CANDIDATE_LAST_NAME</code> → <code class="inline">RECIPIENT_CANDIDATE_NAME</code></li>
+                  <li>Rename via <code class="inline">CANDIDATE_FIELD_MAPPING</code> to LLM-prompt names</li>
+                  <li>Keep only <code class="inline">CANDIDATE_FIELDS_TO_KEEP</code> (drops volatile financial cols)</li>
+                  <li>Dedupe on <code class="inline">CANDIDATE_DEDUPE_COLUMNS</code></li>
+                  <li>Filter <code class="inline">INVALID_PARTY_VALUES</code> ("OTH") and null parties</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="L1">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 1</span>
+            <span class="step-name">llm_normalize_candidate_data<span>batched LLM call → table</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>This is where the new candidate records actually get processed and normalized through the LLM, after which they are appended to the normalized candidates table.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Batches the prepped DataFrame through the configured BAML LLM function and writes results to the normalized candidates table.</p>
+                <ul>
+                  <li>LLM: <code class="inline">b.NormalizeCandidateDataDeepseek</code></li>
+                  <li>Batch size 100, 8 workers</li>
+                  <li>Output: <code class="inline">SnowflakeSessionManager.ga_normalized_candidates_table</code></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="L4">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 4</span>
+            <span class="step-name">run_ga_candidates_intake<span>module orchestrator · wires the steps above</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>This is the module-level orchestrator. It opens a Snowflake session, instantiates <code class="inline">IntakeCore</code>, and chains the candidate steps together in order.</p>
+                <p>It also short-circuits the LLM call when no new records are found — there's no point spending tokens normalizing zero rows.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Opens a Snowflake session, instantiates <code class="inline">IntakeCore</code> for Georgia, then runs the four candidate steps in order.</p>
+                <ul>
+                  <li>Calls <code class="inline">clean_raw_ga_candidate_data</code> to land cleaned rows</li>
+                  <li>Calls <code class="inline">find_and_append_new_raw_records</code> to find net-new rows</li>
+                  <li>Returns early if zero new records — no LLM call</li>
+                  <li>Calls <code class="inline">preproc_new_ga_candidate_records</code> to prep for the LLM</li>
+                  <li>Calls <code class="inline">llm_normalize_candidate_data</code> to normalize and write to the normalized table</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── MODULE B: CONTRIBUTIONS ── -->
+    <div class="module">
+      <div class="module-head">
+        <div class="module-num">B</div>
+        <div class="module-meta">
+          <div class="module-title">Contributions intake</div>
+          <div class="module-file">ga_contributions_intake.py</div>
+        </div>
+        <div class="module-summary">The purpose of this process is to preprocess raw contributions, join them to normalized candidates, trim to the standard schema, and write the final CSV.</div>
+      </div>
+      <div class="steps">
+
+        <div class="step" data-layer="source">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Source</span>
+            <span class="step-name">fix_ga_committee_names<span>PAC + candidate-filer column quirks</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>Just an example of a source-specific operation needed to get the contribution data ready to go to the LLM.</p>
+                <p>Most of this kind of work will live in the <code class="inline">preproc_contributions</code> function, but there are times when it makes sense to have another separate function — even though this could also be considered a preproc step.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Repairs two GA-specific filer-column problems before the rest of preprocessing runs.</p>
+                <ul>
+                  <li><strong>Non-candidate filers (PACs, etc.):</strong> committee name is in <code class="inline">Candidate Last Name</code>. Move it to <code class="inline">Campaign Committee</code> and clear the last-name field.</li>
+                  <li><strong>Candidate filers:</strong> no committee field exists. Synthesize a label from first + last + election type + year.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="source">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Source</span>
+            <span class="step-name">ga_preproc_contributions<span>load · clean · rename · date-filter</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>This is the source-specific step where we have a bunch of different operations to get the contribution data ready for the LLM.</p>
+                <p>We use the shared core modules as much as possible, but every data source is different and some of this code will only be applicable to GA.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>The full preprocessing recipe for raw GA contributions.</p>
+                <ul>
+                  <li>Load CSV with <code class="inline">skiprows=1</code> (GA metadata row)</li>
+                  <li>Schema drift check against the control file</li>
+                  <li>Apply <code class="inline">fix_ga_committee_names</code></li>
+                  <li>Combine candidate name + contributor address into single fields</li>
+                  <li>Rename per <code class="inline">GA_CONTRIBUTIONS_FIELD_MAPPING</code></li>
+                  <li>Drop columns not in <code class="inline">core.all_fields</code> (preserve <code class="inline">COMMITTEE_ID</code> as join key)</li>
+                  <li>Reorder; parse <code class="inline">CONTRIBUTION_DATE</code> MM/DD/YYYY → ISO</li>
+                  <li>Apply date-range filter and required-field filter</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="L2">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 2</span>
+            <span class="step-name">join_contributions_to_snowflake<span>transfer candidate fields onto contributions</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>This is where we combine the contribution data with the candidate data. This may not be required if all the data is on one table, but if the candidate data is separate there will be a candidate process run before this.</p>
+                <p>That means the normalized candidates table in Snowflake has been updated with any new candidates, so we just join to it to grab any candidate-specific fields we need before going to the LLM.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Joins the preprocessed contribution DataFrame to the normalized candidates table and pulls candidate fields onto each contribution row.</p>
+                <ul>
+                  <li>Join keys: <code class="inline">{COMMITTEE_ID → CANDIDATE_COMMITTEE_ID}</code></li>
+                  <li>Pulls in: <code class="inline">RECIPIENT_CANDIDATE_PARTY</code>, <code class="inline">RECIPIENT_CANDIDATE_OFFICE</code>, <code class="inline">RECIPIENT_CANDIDATE_NAME</code></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="L1">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 1</span>
+            <span class="step-name">keep_only_contribution_fields → write_final_intake_output<span>trim + persist</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>Here we are just dropping any non-standard fields we don't need. This can be thought of as a preproc process, but because we're joining the data after preproc we want to keep any fields we need for the join until the last step.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Drops <code class="inline">COMMITTEE_ID</code> and any other non-standard columns, leaving exactly the canonical contribution schema. Writes the final CSV to the configured output path and returns it.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="L4">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 4</span>
+            <span class="step-name">run_ga_contributions_intake<span>module orchestrator · wires the steps above</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>This is the module-level orchestrator. It instantiates <code class="inline">IntakeCore</code> with the schema-control file, then chains preprocessing, the candidates join, the trim, and the final write together in order.</p>
+                <p>Note that the join step relies on the candidates intake having already populated the normalized candidates table — the top-level orchestrator pins this ordering.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Instantiates <code class="inline">IntakeCore</code> with the schema-control file, then runs the four contribution steps in order.</p>
+                <ul>
+                  <li>Calls <code class="inline">ga_preproc_contributions</code> to clean and standardize the raw data</li>
+                  <li>Calls <code class="inline">join_contributions_to_snowflake</code> to attach normalized candidate fields</li>
+                  <li>Calls <code class="inline">core.keep_only_contribution_fields</code> to drop join keys and non-standard columns</li>
+                  <li>Calls <code class="inline">core.write_final_intake_output</code> to persist the final CSV and return its path</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── MODULE C: ORCHESTRATOR ── -->
+    <div class="module">
+      <div class="module-head">
+        <div class="module-num">C</div>
+        <div class="module-meta">
+          <div class="module-title">Top-level orchestrator</div>
+          <div class="module-file">ga_orchestrate_intake.py</div>
+        </div>
+        <div class="module-summary">This is where the intake processes are orchestrated. File paths to new data go here — this is the file that is run to orchestrate all the previous intake steps.</div>
+      </div>
+      <div class="steps">
+
+        <div class="step" data-layer="L3">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 3</span>
+            <span class="step-name">declare monthly paths<span>module-level constants</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>These paths change every monthly run. Hoisting them to the top-level orchestrator means a human edits exactly <strong>one file</strong> between cycles — the intake modules underneath stay frozen.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Three module-level constants point at this cycle's input files: the candidates download, the contributions download, and the schema-control file used to detect upstream column drift.</p>
+                <ul>
+                  <li><code class="inline">CURRENT_CANDIDATES_PATH</code></li>
+                  <li><code class="inline">CONTRIBUTION_DATA_PATH</code></li>
+                  <li><code class="inline">ORIGINAL_SCHEMA_PATH</code></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" data-layer="L4">
+          <button class="step-button" aria-expanded="false">
+            <span class="step-tag">Layer 4</span>
+            <span class="step-name">run_ga_intake(start_date, end_date)<span>top-level wiring</span></span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="step-detail">
+            <div class="step-detail-inner">
+              <div class="detail-col">
+                <h4>Why it's needed</h4>
+                <p>Contributions must join against the normalized candidates table. If candidates haven't run, that table is stale or empty and the join will silently drop rows — so the orchestrator pins the order.</p>
+              </div>
+              <div class="detail-col">
+                <h4>What it does</h4>
+                <p>Calls the two sub-orchestrators in order: candidates first, contributions second. Passes the configured paths and date window down.</p>
+                <ul>
+                  <li>Calls <code class="inline">run_ga_candidates_intake(...)</code></li>
+                  <li>Calls <code class="inline">run_ga_contributions_intake(...)</code></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 03. HEURISTIC ───────────────────────── -->
+  <section id="heuristic">
+    <div class="section-head">
+      <div class="section-head-left">
+        <div class="section-num">03</div>
+        <div class="section-title">Where does new code go?</div>
+      </div>
+      <div class="section-meta">Decision heuristic · ask in order</div>
+    </div>
+
+    <div class="heuristic">
+
+      <div class="heuristic-step">
+        <div class="heuristic-num">01</div>
+        <div class="heuristic-q">Does the function body name a <strong>state</strong> or state-specific table?</div>
+        <div class="heuristic-arrow"></div>
+        <div class="heuristic-a">State module · L3 or L4</div>
+      </div>
+
+      <div class="heuristic-step">
+        <div class="heuristic-num">02</div>
+        <div class="heuristic-q">Does it take source-specific config <strong>as parameters</strong> with zero state awareness?</div>
+        <div class="heuristic-arrow"></div>
+        <div class="heuristic-a">intake_helpers.py · L2</div>
+      </div>
+
+      <div class="heuristic-step">
+        <div class="heuristic-num">03</div>
+        <div class="heuristic-q">Is it a <strong>single pure transformation</strong> any pipeline might want?</div>
+        <div class="heuristic-arrow"></div>
+        <div class="heuristic-a">IntakeCore / SessionManager · L1</div>
+      </div>
+
+      <div class="heuristic-step">
+        <div class="heuristic-num">04</div>
+        <div class="heuristic-q">Is it a constant a <strong>sibling state</strong> might use?</div>
+        <div class="heuristic-arrow"></div>
+        <div class="heuristic-a">SnowflakeSessionManager class attr</div>
+      </div>
+
+      <div class="heuristic-step">
+        <div class="heuristic-num">05</div>
+        <div class="heuristic-q">Is it a constant only <strong>this state</strong> cares about?</div>
+        <div class="heuristic-arrow"></div>
+        <div class="heuristic-a">Top of state's intake module</div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div>intake-pipeline · architecture reference</div>
+    <div><span>v1.0</span></div>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.step-button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!isOpen));
+    });
+  });
+</script>
+
+</body>
+</html>
